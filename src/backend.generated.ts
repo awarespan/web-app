@@ -570,6 +570,21 @@ export interface components {
             /** Format: int32 */
             queueDepth?: number;
         };
+        NodeHeartbeat: {
+            id?: string;
+            nodeId?: string;
+            /** Format: date-time */
+            timestamp?: string;
+            /** Format: int32 */
+            batteryLevel?: number;
+            /** Format: double */
+            temperature?: number;
+            /** Format: int64 */
+            storageAvailableMb?: number;
+            modelVersion?: string;
+            /** Format: int32 */
+            queueDepth?: number;
+        };
         NodeEnrollmentRequest: {
             installationId?: string;
         };
@@ -869,7 +884,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": Record<string, never>;
+                    "*/*": components["schemas"]["NodeHeartbeat"];
                 };
             };
         };
