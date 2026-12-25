@@ -35,6 +35,7 @@ export function useEvents(gateway: Gateway, session: Session, refresh: () => voi
           refresh();
         };
         socket.onmessage = ({ data }) => {
+          if (!socket) return;
           let event: Partial<LiveEvent> | null = null;
           try { event = JSON.parse(String(data)); } catch { return; }
           if (!event || typeof event.type !== 'string' || typeof event.eventId !== 'string') return;
