@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { baseUrl, errorText, Gateway, readiness, type ApiModels, type Session } from './api';
 import { useEvents, type LiveEvent } from './live';
+import { useIncidentSync } from './incident-sync';
 import { ResourceView, useResource } from './resource';
 import './styles.css';
 
@@ -314,7 +315,12 @@ function Settings({ gateway, revision, refresh, session }: {
     revision={revision} refresh={refresh} admin={session.role === 'ADMIN'} />}</>;
 }
 
-function Diagnostics({ gateway, revision, stream }: { gateway: Gateway; revision: number; stream: ReturnType<typeof useEvents> }) {
+function Diagnostics({ gateway, revision, stream, incidentSync }: {
+  gateway: Gateway;
+  revision: number;
+  stream: ReturnType<typeof useEvents>;
+  incidentSync: ReturnType<typeof useIncidentSync>;
+}) {
   const health = useResource('diagnostic-readiness', revision, readiness);
   const access = useResource('diagnostic-access', revision, signal => gateway.request((api, headers) =>
     api.GET('/api/v1/dashboard', { headers, signal })));
@@ -322,7 +328,12 @@ function Diagnostics({ gateway, revision, stream }: { gateway: Gateway; revision
     <dl className="facts"><dt>Gateway</dt><dd>{new URL(baseUrl).hostname}</dd><dt>Readiness</dt>
       <dd><ResourceView resource={health}>{status => status}</ResourceView></dd>
       <dt>Authenticated API</dt><dd><ResourceView resource={access}>{() => 'Available'}</ResourceView></dd>
-      <dt>Event stream</dt><dd>{stream.status}</dd></dl></section>
+      <dt>Event stream</dt><dd>{stream.status}</dd>
+      <dt>Incident cursor recovery</dt><dd>{incidentSync.status}</dd>
+      <dt>Last incident sync</dt><dd>{incidentSync.lastSyncedAt ? date(new Date(incidentSync.lastSyncedAt).toISOString()) : 'Not yet synchronized'}</dd>
+    </dl>
+    {incidentSync.error && <p role="alert" className="notice">Incident recovery: {incidentSync.error}</p>}
+    </section>
     <section className="panel"><h2>Events received</h2><EventList events={stream.events} /></section>
   </>;
 }
@@ -333,6 +344,7 @@ function Console({ gateway, session, logout }: { gateway: Gateway; session: Sess
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   const stream = useEvents(gateway, session, refresh);
+  const incidentSync = useIncidentSync(gateway, revision);
   useEffect(() => {
     const interval = window.setInterval(refresh, 30_000);
     window.addEventListener('online', refresh);
@@ -353,7 +365,7 @@ function Console({ gateway, session, logout }: { gateway: Gateway; session: Sess
         refresh={refresh} back={() => setIncident(undefined)} /> : <Incidents gateway={gateway} revision={revision} select={select} />)}
       {section === 'Nodes' && <Nodes gateway={gateway} revision={revision} />}
       {section === 'Settings' && <Settings gateway={gateway} revision={revision} refresh={refresh} session={session} />}
-      {section === 'Diagnostics' && <Diagnostics gateway={gateway} revision={revision} stream={stream} />}
+      {section === 'Diagnostics' && <Diagnostics gateway={gateway} revision={revision} stream={stream} incidentSync={incidentSync} />}
     </main></>;
 }
 
