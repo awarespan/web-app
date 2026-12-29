@@ -56,7 +56,8 @@ async function installFixture(page: Page) {
       const cursor = url.searchParams.get('cursor');
       syncCalls.push(cursor ?? 'bootstrap');
       if (!cursor) return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-0', hasMore: false });
-      if (cursor === 'fixture-cursor-0') return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-1', hasMore: false });
+      if (cursor === 'fixture-cursor-0') return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-1', hasMore: true });
+      if (cursor === 'fixture-cursor-1') return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-2', hasMore: false });
       return json({ items: [], nextCursor: cursor, hasMore: false });
     }
     if (path === '/api/v1/incidents') return json({ content: [{ ...incident, state }], totalPages: 1 });
@@ -151,11 +152,12 @@ test('bootstraps an incident high-water cursor and consumes later update pages',
   await expect.poll(() => fixture.syncCalls).toContain('bootstrap');
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-0');
+  await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-1');
 
   await page.getByRole('button', { name: 'Incidents', exact: true }).click();
   await expect(page.getByRole('button', { name: 'View incident fixture-incident' })).toBeVisible();
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-1');
+  await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-2');
 
   await page.getByRole('button', { name: 'Diagnostics', exact: true }).click();
   await expect(page.getByText('Incident cursor recovery')).toBeVisible();
