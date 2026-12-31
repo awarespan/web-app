@@ -14,6 +14,7 @@ async function installFixture(page: Page) {
   let token = 'fixture-access';
   let refreshes = 0;
   const connections: string[] = [];
+  const syncCalls: string[] = [];
   await page.routeWebSocket(/\/ws\/events$/, ws => {
     socket = ws;
     connections.push(ws.url());
@@ -51,6 +52,14 @@ async function installFixture(page: Page) {
       if (outage) return json({}, outage);
       return json({ totalNodes: 1, onlineNodes: 1, activeThreats: 1, recentIncidents: [{ ...incident, state }] });
     }
+    if (path === '/api/v1/incidents/sync') {
+      const cursor = url.searchParams.get('cursor');
+      syncCalls.push(cursor ?? 'bootstrap');
+      if (!cursor) return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-0', hasMore: false });
+      if (cursor === 'fixture-cursor-0') return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-1', hasMore: true });
+      if (cursor === 'fixture-cursor-1') return json({ items: [{ ...incident, state }], nextCursor: 'fixture-cursor-2', hasMore: false });
+      return json({ items: [], nextCursor: cursor, hasMore: false });
+    }
     if (path === '/api/v1/incidents') return json({ content: [{ ...incident, state }], totalPages: 1 });
     if (path === '/api/v1/incidents/fixture-incident') return json({ ...incident, state, detail: { evidence: [] } });
     if (path === '/api/v1/incidents/fixture-incident/events') return json(state === 'ESCALATED'
@@ -81,6 +90,7 @@ async function installFixture(page: Page) {
     invalidateAccess() { token = 'fixture-rotated'; },
     disconnect() { socket?.close(); },
     connections,
+    syncCalls,
   };
 }
 
@@ -133,6 +143,25 @@ test('reviews an incident and refreshes node, settings and event data', async ({
   await page.getByLabel('Confidence threshold (0.50–0.99)').fill('0.8');
   await page.getByRole('button', { name: 'Save confidence settings' }).click();
   await expect(page.getByText('Settings saved to the gateway.')).toBeVisible();
+});
+
+
+test('bootstraps an incident high-water cursor and consumes later update pages', async ({ page }) => {
+  const fixture = await installFixture(page);
+  await signIn(page);
+  await expect.poll(() => fixture.syncCalls).toContain('bootstrap');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-0');
+  await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-1');
+
+  await page.getByRole('button', { name: 'Incidents', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'View incident fixture-incident' })).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect.poll(() => fixture.syncCalls).toContain('fixture-cursor-2');
+
+  await page.getByRole('button', { name: 'Diagnostics', exact: true }).click();
+  await expect(page.getByText('Incident cursor recovery')).toBeVisible();
+  await expect(page.getByText('Current', { exact: true })).toBeVisible();
 });
 
 test('rotates the session and shows cache only for transient failures', async ({ page }) => {
