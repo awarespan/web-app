@@ -19,3 +19,6 @@ The console supports evidence images and records verification, escalation and re
 The incident archive keeps its server-side page navigation and verification-state filters. A separate authenticated cursor stream bootstraps the latest 100 incidents, then consumes ordered new and updated incident deltas using the backend `(updatedAt, incidentId)` cursor. It runs on initial sign-in, WebSocket-triggered refreshes, manual refresh and the 30-second refresh cycle. Each refresh consumes at most 20 pages of 100; any remaining backlog continues on the next refresh. Cursor status and last-sync time are shown in Diagnostics. The browser holds this cursor in memory and establishes a new recent-history high-water mark after a page reload.
 
 Pull requests run the production TypeScript/Vite build and the Playwright browser suite through GitHub Actions.
+
+
+The repository is configured for Cloudflare Pages (Vite output `dist`) and uses `public/_redirects` for client-side route refreshes. No deployment has been run from this checkout.
