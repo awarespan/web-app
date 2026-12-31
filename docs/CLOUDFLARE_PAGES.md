@@ -9,7 +9,7 @@ This repository is a Vite React single-page application. It is prepared for Clou
 - Root directory: `/`
 - Build command: `npm ci && npm run build`
 - Build output directory: `dist`
-- Node.js: set `NODE_VERSION=22` in the Pages build environment.
+- Node.js: set `NODE_VERSION=22.20.0` in the Pages build environment.
 - Environment: configure `VITE_AWARESPAN_API_BASE_URL=https://api.awarespan.bchbenjamin.in/` for Production and Preview only when the gateway environment is intended to serve that preview.
 - Custom production hostname: `dashboard.awarespan.bchbenjamin.in` (bind it in the AWARESPAN Cloudflare account after the demo).
 
