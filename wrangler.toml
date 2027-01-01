@@ -1,0 +1,3 @@
+name = "awarespan-dashboard"
+compatibility_date = "2027-01-01"
+pages_build_output_dir = "./dist"
